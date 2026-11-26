@@ -4,7 +4,7 @@
 
 CineMatch learns your taste from a handful of ratings and recommends movies by blending four models: user-based collaborative filtering, matrix factorization, content-based filtering, and popularity. It is trained on the [MovieLens](https://grouplens.org/datasets/movielens/) dataset, enriched with posters, trailers and streaming availability from [TMDB](https://www.themoviedb.org/) (powered by JustWatch), served by a **FastAPI** backend, and presented in a **React + Vite** front end.
 
-> Built as a course project for **CSE 575: Statistical Machine Learning** at Arizona State University.
+
 
 ---
 
