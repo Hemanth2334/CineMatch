@@ -136,11 +136,18 @@ function HomePage({ userId, region, ratings, onOpen, refreshKey }) {
   }, [userId, region, refreshKey]);
 
   const groups = data?.groups || [];
-  const hero = groups[0]?.movies?.[0];
+  // Hero slides: the top pick from each genre row (no repeats), up to 5
+  const slides = [];
+  groups.forEach((g, i) => {
+    const m = g.movies[0];
+    if (m && slides.length < 5 && !slides.some((s) => s.movie.movieId === m.movieId)) {
+      slides.push({ movie: m, label: i === 0 ? "Your #1 pick" : `Top ${g.genre} pick for you` });
+    }
+  });
 
   return (
     <main className="home">
-      <Hero movie={hero} weights={data?.weights} nRatings={data?.n_ratings} onOpen={onOpen} />
+      <Hero slides={data ? slides : null} weights={data?.weights} nRatings={data?.n_ratings} onOpen={onOpen} />
       <div className="rows">
         {!data ? (
           <SkeletonRows />
