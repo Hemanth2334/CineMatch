@@ -31,6 +31,9 @@ a { color: inherit; }
 h1, h2, h3 { margin: 0; }
 .muted { color: var(--muted); }
 
+/* the app is its own layer, so the ambient background (z-index -1) sits above the page colour but below the content */
+.app { position: relative; z-index: 0; min-height: 100vh; }
+
 /* ============ Navbar ============ */
 .navbar {
   position: fixed; inset: 0 0 auto 0; z-index: 50; height: 68px;
@@ -108,27 +111,28 @@ h1, h2, h3 { margin: 0; }
 .meta-score { color: #fbbf24; font-weight: 600; }
 
 /* ============ Ambient background (home page) ============ */
-/* A huge, blurred, dimmed copy of the banner movie's backdrop sits behind the whole page,
-   so the colours change with the movie - then a cinema vignette and film grain on top. */
-.ambient { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+/* A huge, blurred copy of the banner movie's backdrop sits behind the whole page,
+   so the colours change with the movie. A warm orange glow keeps the CineMatch theme
+   visible even when a movie's backdrop is dark. */
+.ambient { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: #12131a; }
 .ambient-img {
-  position: absolute; inset: -12%; background-size: cover; background-position: center;
-  filter: blur(80px) saturate(1.6) brightness(.75); opacity: .8; animation: ambient-in 1.4s ease;
+  position: absolute; inset: -15%; background-size: cover; background-position: center;
+  filter: blur(70px) saturate(1.9) brightness(1.35); opacity: .7; animation: ambient-in 1.4s ease;
 }
 @keyframes ambient-in { from { opacity: 0; } }
-.ambient::before {          /* vignette: dark edges, lighter middle, like a cinema screen */
+.ambient::before {          /* soft cinema vignette: only the far edges get darker */
   content: ""; position: absolute; inset: 0; z-index: 1;
   background:
-    radial-gradient(ellipse 120% 90% at 50% 35%, rgba(14,15,20,.15) 0%, rgba(14,15,20,.72) 60%, rgba(10,10,14,.95) 100%),
-    linear-gradient(180deg, rgba(14,15,20,0) 0%, rgba(14,15,20,.55) 100%);
+    radial-gradient(ellipse 150% 110% at 50% 30%, rgba(14,15,20,.1) 0%, rgba(14,15,20,.35) 70%, rgba(10,10,14,.7) 100%);
 }
-.ambient::after {           /* film grain + a warm orange light leak from the top-left */
+.ambient::after {           /* CineMatch orange glow + film grain */
   content: ""; position: absolute; inset: 0; z-index: 2;
   background:
-    radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 3px 3px,
-    radial-gradient(700px 420px at 0% 0%, rgba(255,122,24,.16), transparent 70%),
-    radial-gradient(600px 400px at 100% 60%, rgba(255,179,71,.07), transparent 70%);
-  mix-blend-mode: screen;
+    radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 3px 3px,
+    radial-gradient(1000px 700px at -5% 5%, rgba(255,122,24,.42), transparent 65%),
+    radial-gradient(1000px 800px at 105% 100%, rgba(255,140,40,.32), transparent 65%),
+    radial-gradient(800px 500px at 55% 115%, rgba(255,100,30,.2), transparent 70%),
+    linear-gradient(115deg, transparent 30%, rgba(255,160,60,.06) 45%, transparent 60%);
 }
 
 /* ============ Rows ============ */
