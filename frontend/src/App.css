@@ -225,6 +225,68 @@ h1, h2, h3 { margin: 0; }
 .rate-body { display: flex; flex-direction: column; gap: 4px; }
 .rate-title { font-size: 14px; font-weight: 600; line-height: 1.3; }
 
+/* ============ Sign-in page ============ */
+.splash { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.auth { position: relative; min-height: 100vh; overflow: hidden; }
+.auth-bg {
+  position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(900px 500px at 15% 20%, rgba(255,122,24,.28), transparent 60%),
+    radial-gradient(800px 600px at 90% 90%, rgba(255,179,71,.16), transparent 60%),
+    radial-gradient(rgba(255,255,255,.04) 1px, transparent 1px) 0 0 / 4px 4px,
+    linear-gradient(160deg, #191b24 0%, #0e0f14 70%);
+}
+.auth-top { padding: 22px var(--pad); }
+.auth-main { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; padding: 4vh var(--pad) 60px; max-width: 1200px; margin: 0 auto; }
+.auth-pitch h1 { font-size: clamp(32px, 4.4vw, 56px); line-height: 1.06; font-weight: 800; letter-spacing: -1px; }
+.auth-pitch p { color: #cfd0d8; font-size: 18px; line-height: 1.55; max-width: 520px; margin-top: 18px; }
+.auth-card { background: rgba(14,15,20,.82); border: 1px solid var(--line); border-radius: 14px; padding: 36px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.5); backdrop-filter: blur(6px); }
+.auth-card h2 { font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+.auth-card label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.auth-card input { background: var(--bg-3); border: 1px solid var(--line); border-radius: 6px; padding: 13px 14px; font-size: 15px; color: var(--text); }
+.auth-card input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.auth-submit { justify-content: center; margin-top: 6px; padding: 13px; }
+.auth-error { margin: 0; background: rgba(229,72,53,.15); border: 1px solid rgba(229,72,53,.5); color: #ffb4a8; padding: 10px 12px; border-radius: 6px; font-size: 14px; }
+.auth-switch { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.auth-switch .link-btn { color: var(--accent-2); font-size: 14px; }
+.hint { margin: -6px 0 0; font-size: 12px; color: var(--muted); }
+
+/* ============ Services picker ============ */
+.services-card { width: min(620px, 100%); height: fit-content; margin-top: 8vh; background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; padding: 30px; box-shadow: 0 30px 80px rgba(0,0,0,.7); animation: pop .25s ease; }
+.services-card h2 { font-size: 26px; font-weight: 800; }
+.services-card > p { line-height: 1.5; margin: 10px 0 20px; }
+.services-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.service-tile { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg-3); font-weight: 600; text-align: left; transition: border-color .15s, background .15s; }
+.service-tile:hover { border-color: #555a6a; }
+.service-tile.on { border-color: var(--accent); background: rgba(255,122,24,.12); }
+.service-check { width: 20px; height: 20px; border-radius: 5px; border: 1px solid #555a6a; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; flex: 0 0 auto; }
+.service-tile.on .service-check { background: var(--accent); border-color: var(--accent); color: #1a1205; }
+.services-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+
+/* ============ Navbar extras: switch + profile menu ============ */
+.switch { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: #d6d7de; user-select: none; }
+.switch input { position: absolute; opacity: 0; pointer-events: none; }
+.switch-track { position: relative; width: 38px; height: 22px; border-radius: 99px; background: #3a3d4a; transition: background .2s; flex: 0 0 auto; }
+.switch-thumb { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch input:checked + .switch-track { background: var(--accent); }
+.switch input:checked + .switch-track .switch-thumb { transform: translateX(16px); }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.profile { position: relative; }
+.avatar { width: 36px; height: 36px; border-radius: 8px; border: 0; font-weight: 800; color: #1a1205; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.menu { position: absolute; right: 0; top: 46px; min-width: 230px; background: rgba(20,21,28,.98); border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: 0 20px 50px rgba(0,0,0,.6); display: flex; flex-direction: column; }
+.menu-head { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: 14px; }
+.menu-head .muted { font-size: 12px; }
+.menu button { background: none; border: 0; text-align: left; padding: 10px 12px; border-radius: 6px; font-size: 14px; }
+.menu button:hover { background: var(--bg-3); }
+
+/* ============ Home extras ============ */
+.filter-note { margin: 0 var(--pad) 18px; padding: 10px 14px; border-radius: 8px; background: rgba(255,122,24,.1); border: 1px solid rgba(255,122,24,.35); font-size: 14px; color: #ffd9b8; position: relative; z-index: 2; }
+.filter-note .link-btn { color: var(--accent-2); font-size: 14px; }
+.page-note { padding: 0 var(--pad); }
+.modal-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+.btn-small { padding: 8px 16px; font-size: 14px; }
+.because { font-size: 14px; color: #ffd9b8; }
+
 /* ============ Footer / misc ============ */
 footer { padding: 30px var(--pad) 40px; border-top: 1px solid var(--line); color: #77778a; font-size: 12px; }
 footer p { max-width: 760px; line-height: 1.6; margin: 8px 0 0; }
@@ -232,6 +294,13 @@ footer p { max-width: 760px; line-height: 1.6; margin: 8px 0 0; }
 .error.page { margin: 100px var(--pad) 0; padding: 12px 14px; }
 
 /* ============ Small screens ============ */
+@media (max-width: 1100px) {
+  .switch-label { display: none; }
+}
+@media (max-width: 860px) {
+  .auth-main { grid-template-columns: 1fr; }
+  .auth-pitch p { display: none; }
+}
 @media (max-width: 760px) {
   .nav-left { gap: 12px; }
   .nav-left nav { gap: 0; }
