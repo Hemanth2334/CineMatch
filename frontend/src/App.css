@@ -17,8 +17,9 @@ html, body { margin: 0; background: var(--bg); color: var(--text); }
 /* A warm glow in the corners and a faint film-grain dot pattern, so the page is not flat black */
 body {
   background:
-    radial-gradient(1100px 600px at 0% 0%, rgba(255, 122, 24, .10), transparent 60%),
-    radial-gradient(900px 600px at 100% 100%, rgba(255, 90, 40, .08), transparent 60%),
+    radial-gradient(1100px 650px at 0% 0%, rgba(255, 122, 24, .18), transparent 60%),
+    radial-gradient(1000px 700px at 100% 100%, rgba(255, 90, 40, .12), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(120, 90, 255, .06), transparent 60%),
     radial-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px) 0 0 / 4px 4px,
     linear-gradient(180deg, #12131a 0%, #0e0f14 100%);
   background-attachment: fixed;
@@ -106,10 +107,35 @@ h1, h2, h3 { margin: 0; }
 .meta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 15px; color: #d8d8e0; }
 .meta-score { color: #fbbf24; font-weight: 600; }
 
+/* ============ Ambient background (home page) ============ */
+/* A huge, blurred, dimmed copy of the banner movie's backdrop sits behind the whole page,
+   so the colours change with the movie - then a cinema vignette and film grain on top. */
+.ambient { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.ambient-img {
+  position: absolute; inset: -12%; background-size: cover; background-position: center;
+  filter: blur(80px) saturate(1.6) brightness(.75); opacity: .8; animation: ambient-in 1.4s ease;
+}
+@keyframes ambient-in { from { opacity: 0; } }
+.ambient::before {          /* vignette: dark edges, lighter middle, like a cinema screen */
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 35%, rgba(14,15,20,.15) 0%, rgba(14,15,20,.72) 60%, rgba(10,10,14,.95) 100%),
+    linear-gradient(180deg, rgba(14,15,20,0) 0%, rgba(14,15,20,.55) 100%);
+}
+.ambient::after {           /* film grain + a warm orange light leak from the top-left */
+  content: ""; position: absolute; inset: 0; z-index: 2;
+  background:
+    radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px) 0 0 / 3px 3px,
+    radial-gradient(700px 420px at 0% 0%, rgba(255,122,24,.16), transparent 70%),
+    radial-gradient(600px 400px at 100% 60%, rgba(255,179,71,.07), transparent 70%);
+  mix-blend-mode: screen;
+}
+
 /* ============ Rows ============ */
 .rows { position: relative; margin-top: -60px; padding-bottom: 40px; }
 .row { margin-bottom: 34px; }
-.row-title { font-size: clamp(17px, 1.6vw, 22px); font-weight: 700; padding: 0 var(--pad); margin-bottom: 10px; }
+.row-title { font-size: clamp(17px, 1.6vw, 22px); font-weight: 700; padding: 0 var(--pad); margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+.row-title::before { content: ""; width: 4px; height: 1em; border-radius: 2px; background: linear-gradient(180deg, var(--accent), var(--accent-2)); box-shadow: 0 0 12px rgba(255,122,24,.6); }
 .row-wrap { position: relative; }
 .row-track {
   display: flex; gap: 10px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none;
@@ -215,7 +241,8 @@ h1, h2, h3 { margin: 0; }
 .search { display: flex; gap: 10px; margin-bottom: 8px; }
 .search input { flex: 1; background: var(--bg-2); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; font-size: 15px; }
 .search input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-.section-title { font-size: 20px; font-weight: 700; margin: 28px 0 14px; }
+.section-title { font-size: 20px; font-weight: 700; margin: 28px 0 14px; display: flex; align-items: center; gap: 10px; }
+.section-title::before { content: ""; width: 4px; height: 1em; border-radius: 2px; background: linear-gradient(180deg, var(--accent), var(--accent-2)); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 18px; margin-top: 14px; }
 .rate-card { display: flex; flex-direction: column; gap: 8px; }
 .rate-poster { position: relative; padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; aspect-ratio: 2 / 3; background: var(--bg-3); transition: transform .2s; }

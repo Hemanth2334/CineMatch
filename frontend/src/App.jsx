@@ -189,6 +189,7 @@ export default function App() {
 
 function HomePage({ region, onlyMine, user, ratings, onOpen, refreshKey, onEditServices }) {
   const [data, setData] = useState(null);
+  const [ambient, setAmbient] = useState(null); // backdrop of the banner movie, blurred behind the whole page
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -215,8 +216,17 @@ function HomePage({ region, onlyMine, user, ratings, onOpen, refreshKey, onEditS
 
   return (
     <main className="home">
+      <div className="ambient" aria-hidden="true">
+        {ambient && <div key={ambient} className="ambient-img" style={{ backgroundImage: `url(${ambient})` }} />}
+      </div>
       {error && <p className="error page">{error}</p>}
-      <Hero slides={data ? slides : null} weights={data?.weights} nRatings={data?.n_ratings} onOpen={onOpen} />
+      <Hero
+        slides={data ? slides : null}
+        weights={data?.weights}
+        nRatings={data?.n_ratings}
+        onOpen={onOpen}
+        onActiveChange={(m) => setAmbient(m.backdrop || m.poster || null)}
+      />
       <div className="rows">
         {onlyMine && (
           <div className="filter-note">
