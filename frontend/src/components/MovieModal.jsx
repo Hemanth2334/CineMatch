@@ -3,7 +3,7 @@ import StarRating from "./StarRating.jsx";
 import { runtimeText } from "./Hero.jsx";
 
 // Details pop-up: backdrop or trailer, description, your rating, and clickable streaming services.
-export default function MovieModal({ movie, startWithTrailer, rating, onRate, inList, onToggleList, onClose }) {
+export default function MovieModal({ movie, startWithTrailer, rating, onRate, onClose }) {
   const [playing, setPlaying] = useState(!!startWithTrailer);
 
   useEffect(() => {
@@ -62,12 +62,6 @@ export default function MovieModal({ movie, startWithTrailer, rating, onRate, in
                 {movie.genres.split("|").filter(Boolean).map((g) => <span className="chip" key={g}>{g}</span>)}
               </div>
             )}
-            <div className="modal-actions">
-              <button className={`btn ${inList ? "btn-glass" : "btn-light"} btn-small`} onClick={onToggleList}>
-                {inList ? "✓ In My List" : "+ My List"}
-              </button>
-              {movie.because && <span className="because">Because you liked <b>{movie.because}</b></span>}
-            </div>
             {movie.tagline && <p className="tagline">{movie.tagline}</p>}
             <p className="overview-full">{movie.overview || "No description available."}</p>
             <div className="modal-rate">

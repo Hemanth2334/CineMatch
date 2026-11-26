@@ -1,152 +1,103 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, getToken, setToken } from "./api.js";
-import Navbar from "./components/Navbar.jsx";
+import { api } from "./api.js";
+import Navbar, { REGIONS } from "./components/Navbar.jsx";
 import Hero from "./components/Hero.jsx";
 import Row, { SkeletonRows } from "./components/Row.jsx";
 import MovieModal from "./components/MovieModal.jsx";
 import MovieCard from "./components/MovieCard.jsx";
-import AuthPage from "./components/AuthPage.jsx";
-import ServicesPicker from "./components/ServicesPicker.jsx";
 
 const MIN_RATINGS = 5;
 
 export default function App() {
-  const [user, setUser] = useState(null);
-  const [checking, setChecking] = useState(!!getToken()); // true while we check a saved sign-in
+  const [userId, setUserId] = useState(localStorage.getItem("userId"));
   const [region, setRegion] = useState(localStorage.getItem("region") || "US");
-  const [onlyMine, setOnlyMine] = useState(localStorage.getItem("onlyMine") === "true");
-  const [view, setView] = useState(null); // "home" | "rate" | "mylist" | "mine"
+  const [view, setView] = useState(null); // "home" | "rate" | "mine"
   const [ratings, setRatings] = useState({}); // movieId -> rating
-  const [myList, setMyList] = useState(new Set());
   const [modal, setModal] = useState(null); // { movie, trailer }
-  const [servicesOpen, setServicesOpen] = useState(null); // null | "first" | "edit"
   const [dirty, setDirty] = useState(false); // ratings changed since the home rows were loaded
   const [refreshKey, setRefreshKey] = useState(0);
+  const [error, setError] = useState("");
 
-  // Load everything for a signed-in user
-  const loadUser = useCallback(async (u) => {
-    const [mine, list] = await Promise.all([api.myRatings(region), api.myList(region)]);
-    setRatings(Object.fromEntries(mine.map((m) => [m.movieId, m.rating])));
-    setMyList(new Set(list.map((m) => m.movieId)));
-    setUser(u);
-    setView(mine.length >= MIN_RATINGS ? "home" : "rate");
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Signed in from an earlier visit?
+  // Make sure we have a user id (stored in the browser so a refresh keeps your ratings)
   useEffect(() => {
-    if (!getToken()) return;
-    api.me()
-      .then(loadUser)
-      .catch(() => setToken(null))
-      .finally(() => setChecking(false));
-  }, [loadUser]);
-
-  // If the session expires, go back to the sign-in page
-  useEffect(() => {
-    const out = () => setUser(null);
-    window.addEventListener("cinematch-signed-out", out);
-    return () => window.removeEventListener("cinematch-signed-out", out);
-  }, []);
+    async function init() {
+      try {
+        let id = userId;
+        if (!id) {
+          id = (await api.createUser()).user_id;
+          localStorage.setItem("userId", id);
+          setUserId(id);
+        }
+        const mine = await api.myRatings(id);
+        setRatings(Object.fromEntries(mine.map((m) => [m.movieId, m.rating])));
+        setView((v) => v || (mine.length >= MIN_RATINGS ? "home" : "rate"));
+      } catch (e) {
+        localStorage.removeItem("userId"); // e.g. the backend database was reset
+        setUserId(null);
+        setError("Could not reach the backend. Is it running on port 8000?");
+      }
+    }
+    init();
+  }, [userId]);
 
   useEffect(() => {
     localStorage.setItem("region", region);
   }, [region]);
   useEffect(() => {
-    localStorage.setItem("onlyMine", String(onlyMine));
-  }, [onlyMine]);
-  useEffect(() => {
     window.scrollTo(0, 0);
   }, [view]);
-
-  async function onAuthed(u, isNew) {
-    await loadUser(u);
-    if (isNew) setServicesOpen("first");
-  }
-
-  async function signOut() {
-    try {
-      await api.logout();
-    } catch {
-      /* already signed out */
-    }
-    setToken(null);
-    setUser(null);
-    setRatings({});
-    setMyList(new Set());
-    setView(null);
-  }
 
   async function rate(movieId, rating) {
     setRatings((r) => ({ ...r, [movieId]: rating }));
     setDirty(true);
-    await api.rate(movieId, rating);
+    await api.rate(userId, movieId, rating);
   }
 
   async function unrate(movieId) {
     setRatings(({ [movieId]: _, ...rest }) => rest);
     setDirty(true);
-    await api.unrate(movieId);
-  }
-
-  async function toggleList(movieId) {
-    const inList = myList.has(movieId);
-    setMyList((s) => {
-      const next = new Set(s);
-      inList ? next.delete(movieId) : next.add(movieId);
-      return next;
-    });
-    setDirty(true);
-    await (inList ? api.removeFromList(movieId) : api.addToList(movieId));
+    await api.unrate(userId, movieId);
   }
 
   const openMovie = useCallback((movie, trailer = false) => setModal({ movie, trailer }), []);
   const closeModal = useCallback(() => {
     setModal(null);
-    // ratings or My List changed inside the pop-up -> reload the home rows once it closes
+    // new ratings were added inside the pop-up -> reload the home rows once it closes
     setDirty((d) => {
       if (d) setRefreshKey((k) => k + 1);
       return false;
     });
   }, []);
 
-  const goTo = (v) => {
-    if (v === "home" && dirty) {
+  const goHome = () => {
+    if (dirty) {
       setDirty(false);
       setRefreshKey((k) => k + 1);
     }
-    setView(v);
+    setView("home");
   };
-
-  if (checking) return <div className="splash"><span className="logo">Cine<span>Match</span></span></div>;
-  if (!user) return <AuthPage onAuthed={onAuthed} />;
 
   const count = Object.keys(ratings).length;
   return (
     <div className="app">
       <Navbar
         view={view}
-        setView={goTo}
+        setView={(v) => (v === "home" ? goHome() : setView(v))}
         region={region}
         setRegion={setRegion}
         count={count}
         minRatings={MIN_RATINGS}
-        user={user}
-        onlyMine={onlyMine}
-        setOnlyMine={setOnlyMine}
-        onEditServices={() => setServicesOpen("edit")}
-        onSignOut={signOut}
       />
 
-      {view === "home" && (
-        <HomePage region={region} onlyMine={onlyMine} user={user} ratings={ratings} onOpen={openMovie} refreshKey={refreshKey}
-          onEditServices={() => setServicesOpen("edit")} />
+      {error && <p className="error page">{error}</p>}
+      {userId && view === "home" && (
+        <HomePage userId={userId} region={region} ratings={ratings} onOpen={openMovie} refreshKey={refreshKey} />
       )}
-      {view === "rate" && (
-        <RatePage region={region} ratings={ratings} onRate={rate} onOpen={openMovie} count={count} goHome={() => goTo("home")} />
+      {userId && view === "rate" && (
+        <RatePage region={region} ratings={ratings} onRate={rate} onOpen={openMovie} count={count} goHome={goHome} />
       )}
-      {view === "mylist" && <MyListPage region={region} myList={myList} ratings={ratings} onOpen={openMovie} />}
-      {view === "mine" && (
-        <MyRatingsPage region={region} ratings={ratings} onRate={rate} onRemove={unrate} onOpen={openMovie} />
+      {userId && view === "mine" && (
+        <MyRatingsPage userId={userId} ratings={ratings} onRate={rate} onRemove={unrate} onOpen={openMovie} />
       )}
 
       {modal && (
@@ -155,24 +106,7 @@ export default function App() {
           startWithTrailer={modal.trailer}
           rating={ratings[modal.movie.movieId]}
           onRate={rate}
-          inList={myList.has(modal.movie.movieId)}
-          onToggleList={() => toggleList(modal.movie.movieId)}
           onClose={closeModal}
-        />
-      )}
-
-      {servicesOpen && (
-        <ServicesPicker
-          initial={user.services}
-          firstTime={servicesOpen === "first"}
-          onCancel={() => setServicesOpen(null)}
-          onDone={(updated) => {
-            if (updated) {
-              setUser((u) => ({ ...u, services: updated.services }));
-              setRefreshKey((k) => k + 1);
-            }
-            setServicesOpen(null);
-          }}
         />
       )}
 
@@ -187,60 +121,39 @@ export default function App() {
   );
 }
 
-function HomePage({ region, onlyMine, user, ratings, onOpen, refreshKey, onEditServices }) {
+function HomePage({ userId, region, ratings, onOpen, refreshKey }) {
   const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+  const [top10, setTop10] = useState([]);
 
   useEffect(() => {
     let alive = true;
     setData(null);
-    setError("");
-    api.home(region, onlyMine)
-      .then((d) => alive && setData(d))
-      .catch((e) => alive && setError(e.message));
+    api.recommendations(userId, region).then((d) => alive && setData(d));
+    api.onboarding(region).then((m) => alive && setTop10(m.slice(0, 10)));
     return () => {
       alive = false;
     };
-  }, [region, onlyMine, refreshKey]);
+  }, [userId, region, refreshKey]);
 
-  const rows = data?.rows || [];
-  // Hero slides: the top pick of each genre row (no repeats), up to 5
-  const slides = [];
-  rows.filter((r) => r.kind === "genre").forEach((r, i) => {
-    const m = r.movies[0];
-    if (m && slides.length < 5 && !slides.some((s) => s.movie.movieId === m.movieId)) {
-      slides.push({ movie: m, label: i === 0 ? "Your #1 pick" : `Top ${r.title.replace(" picks for you", "")} pick for you` });
-    }
-  });
+  const groups = data?.groups || [];
+  const hero = groups[0]?.movies?.[0];
 
   return (
     <main className="home">
-      {error && <p className="error page">{error}</p>}
-      <Hero
-        slides={data ? slides : null}
-        weights={data?.weights}
-        nRatings={data?.n_ratings}
-        onOpen={onOpen}
-      />
+      <Hero movie={hero} weights={data?.weights} nRatings={data?.n_ratings} onOpen={onOpen} />
       <div className="rows">
-        {onlyMine && (
-          <div className="filter-note">
-            Showing only movies on {user.services.length ? "your services" : "free services"} (and free ones) in this country.{" "}
-            <button className="link-btn" onClick={onEditServices}>
-              {user.services.length ? "Change services" : "Pick your services"}
-            </button>
-            {!data && " · Checking availability, this takes a few seconds the first time…"}
-          </div>
-        )}
         {!data ? (
           <SkeletonRows />
         ) : (
-          rows.map((r) => (
-            <Row key={r.id} title={r.title} movies={r.movies} ratings={ratings} onOpen={onOpen} ranked={r.kind === "top10"} />
-          ))
-        )}
-        {data && rows.every((r) => r.movies.length === 0) && (
-          <p className="muted page-note">Nothing matched. Try turning off “Only what I can stream” or adding services.</p>
+          <>
+            {groups.slice(0, 1).map((g) => (
+              <Row key={g.genre} title={`${g.genre} picks for you`} movies={g.movies} ratings={ratings} onOpen={onOpen} />
+            ))}
+            <Row title={`Top 10 on CineMatch`} movies={top10} ratings={ratings} onOpen={onOpen} ranked />
+            {groups.slice(1).map((g) => (
+              <Row key={g.genre} title={`${g.genre} picks for you`} movies={g.movies} ratings={ratings} onOpen={onOpen} />
+            ))}
+          </>
         )}
       </div>
     </main>
@@ -306,34 +219,11 @@ function RatePage({ region, ratings, onRate, onOpen, count, goHome }) {
   );
 }
 
-function MyListPage({ region, myList, ratings, onOpen }) {
+function MyRatingsPage({ userId, ratings, onRate, onRemove, onOpen }) {
   const [list, setList] = useState(null);
   useEffect(() => {
-    api.myList(region).then(setList);
-  }, [region, myList]);
-
-  return (
-    <main className="page">
-      <h1>My List</h1>
-      <p className="muted">Movies you saved for later. Open one and press “+ My List” again to remove it.</p>
-      {list && list.length === 0 && <p className="muted">Your list is empty. Open any movie and press “+ My List”.</p>}
-      <div className="grid">
-        {(list || []).map((m) => (
-          <button key={m.movieId} className="rate-poster" onClick={() => onOpen(m)} title={m.title}>
-            {m.poster ? <img src={m.poster} alt={m.title} loading="lazy" /> : <div className="tile-fallback">{m.title}</div>}
-            {ratings[m.movieId] ? <span className="tile-badge">★ {ratings[m.movieId]}</span> : null}
-          </button>
-        ))}
-      </div>
-    </main>
-  );
-}
-
-function MyRatingsPage({ region, ratings, onRate, onRemove, onOpen }) {
-  const [list, setList] = useState(null);
-  useEffect(() => {
-    api.myRatings(region).then(setList);
-  }, [region]);
+    api.myRatings(userId).then(setList);
+  }, [userId]);
 
   const remove = (id) => {
     onRemove(id);
@@ -353,3 +243,5 @@ function MyRatingsPage({ region, ratings, onRate, onRemove, onOpen }) {
     </main>
   );
 }
+
+export { REGIONS };
