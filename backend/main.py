@@ -35,6 +35,29 @@ with open(MODEL_PATH, "rb") as f:
     MODELS = pickle.load(f)
 HYBRID = MODELS["hybrid"]
 MOVIES = MODELS["movies"].reset_index(drop=True)
+
+
+# MovieLens writes "Usual Suspects, The" so lists sort nicely. For display we move the
+# article back to the front: "The Usual Suspects", "Two Women (La Ciociara)".
+_ARTICLE = re.compile(r"^(.+), (The|A|An|Les|La|Le|L'|Il|El|Lo|Los|Las|Das|Der|Die|Den|Det|Un|Une|Una)$")
+_PARTS = re.compile(r"^(.*?)((?: \([^()]*\))*)$")      # main title + trailing "(alt title)" parts
+
+
+def _front_article(s: str) -> str:
+    m = _ARTICLE.match(s.strip())
+    if not m:
+        return s
+    body, art = m.groups()
+    return f"{art}{body}" if art.endswith("'") else f"{art} {body}"
+
+
+def display_title(title: str) -> str:
+    main, rest = _PARTS.match(title).groups()
+    rest = re.sub(r"\(([^()]*)\)", lambda m: f"({_front_article(m.group(1))})", rest)
+    return _front_article(main) + rest
+
+
+MOVIES["display_title"] = MOVIES["clean_title"].map(display_title)
 POP_COUNTS = MODELS["popularity"].counts            # number of ratings per movie (same order as MOVIES)
 MOVIE_POS = {m: i for i, m in enumerate(MOVIES["movieId"])}
 # movie-to-movie similarity from "who watched what" (for "Because you liked X")
@@ -110,7 +133,7 @@ def user_list(user_id):
 
 def movie_card(i):
     row = MOVIES.iloc[i]
-    return {"movieId": int(row["movieId"]), "title": row["clean_title"],
+    return {"movieId": int(row["movieId"]), "title": row["display_title"],
             "year": None if pd.isna(row["year"]) else int(row["year"]),
             "genres": row["genres"],
             "tmdbId": None if pd.isna(row["tmdbId"]) else int(row["tmdbId"])}
@@ -157,7 +180,7 @@ def explain(cards, ratings):
     S = (ITEM_VECS[[MOVIE_POS[c["movieId"]] for c in cards]] @ ITEM_VECS[[MOVIE_POS[m] for m in liked]].T).toarray()
     for c, row in zip(cards, S):
         if row.max() > 0.05:
-            c["because"] = MOVIES.at[MOVIE_POS[liked[int(row.argmax())]], "clean_title"]
+            c["because"] = MOVIES.at[MOVIE_POS[liked[int(row.argmax())]], "display_title"]
     return cards
 
 
@@ -271,7 +294,10 @@ def onboarding(n: int = 24, region: str = "US"):
 
 @app.get("/api/search")
 def search(q: str, limit: int = 8, region: str = "US"):
-    hits = np.where(MOVIES["title"].str.contains(q, case=False, regex=False).values)[0]
+    q = q.strip()
+    match = (MOVIES["title"].str.contains(q, case=False, regex=False)            # "lion king"
+             | MOVIES["display_title"].str.contains(q, case=False, regex=False))  # "the lion king"
+    hits = np.where(match.values)[0]
     hits = hits[np.argsort(-POP_COUNTS[hits])][:limit]      # most-rated matches first
     return tmdb.enrich([movie_card(i) for i in hits], region)
 
@@ -336,7 +362,7 @@ def home(region: str = "US", only_mine: bool = False, per_genre: int = 5, max_ge
         if sims:
             shown |= {m["movieId"] for m in sims}
             because.append({"id": f"because-{seed}", "kind": "because", "movies": sims,
-                            "title": f"Because you liked {MOVIES.at[MOVIE_POS[seed], 'clean_title']}"})
+                            "title": f"Because you liked {MOVIES.at[MOVIE_POS[seed], 'display_title']}"})
 
     top_idx = [i for i in np.argsort(-POP_COUNTS)
                if int(MOVIES.at[i, "movieId"]) not in ratings
