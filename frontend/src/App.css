@@ -13,15 +13,18 @@
   --pad: clamp(16px, 4vw, 56px);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); }
-/* A warm glow in the corners and a faint film-grain dot pattern, so the page is not flat black */
+html { background: #0a0b10; }
+body { margin: 0; color: var(--text); min-height: 100vh; }
+/* CineMatch background: deep blue-black, a soft orange glow top-left (brand colour),
+   a faint indigo glow on the right, a warm glow at the bottom, and fine film grain.
+   Fixed, so it stays put while you scroll, and the same on every page. */
 body {
   background:
-    radial-gradient(1100px 650px at 0% 0%, rgba(255, 122, 24, .18), transparent 60%),
-    radial-gradient(1000px 700px at 100% 100%, rgba(255, 90, 40, .12), transparent 60%),
-    radial-gradient(800px 500px at 100% 0%, rgba(120, 90, 255, .06), transparent 60%),
-    radial-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px) 0 0 / 4px 4px,
-    linear-gradient(180deg, #12131a 0%, #0e0f14 100%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E"),
+    radial-gradient(1300px 800px at 8% -12%, rgba(255, 122, 24, .26), transparent 62%),
+    radial-gradient(1100px 900px at 108% 28%, rgba(88, 101, 242, .13), transparent 60%),
+    radial-gradient(1200px 700px at 45% 118%, rgba(255, 140, 50, .12), transparent 62%),
+    linear-gradient(180deg, #12131c 0%, #0c0d13 55%, #0a0b10 100%);
   background-attachment: fixed;
 }
 body { font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
@@ -31,7 +34,7 @@ a { color: inherit; }
 h1, h2, h3 { margin: 0; }
 .muted { color: var(--muted); }
 
-/* the app is its own layer, so the ambient background (z-index -1) sits above the page colour but below the content */
+/* the app is its own layer above the page background */
 .app { position: relative; z-index: 0; min-height: 100vh; }
 
 /* ============ Navbar ============ */
@@ -82,7 +85,7 @@ h1, h2, h3 { margin: 0; }
   position: absolute; inset: 0;
   background:
     linear-gradient(90deg, rgba(14,15,20,.95) 0%, rgba(14,15,20,.6) 40%, rgba(14,15,20,0) 75%),
-    linear-gradient(0deg, rgba(14,15,20,.85) 0%, rgba(14,15,20,0) 40%);
+    linear-gradient(0deg, rgba(12,13,19,.85) 0%, rgba(12,13,19,0) 40%);
 }
 .hero-content { position: relative; padding: 0 var(--pad) clamp(70px, 12vh, 130px); max-width: 760px;
   opacity: 0; transform: translateY(16px); transition: opacity .6s ease .35s, transform .6s ease .35s; }
@@ -109,31 +112,6 @@ h1, h2, h3 { margin: 0; }
 @keyframes dotfill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .meta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 15px; color: #d8d8e0; }
 .meta-score { color: #fbbf24; font-weight: 600; }
-
-/* ============ Ambient background (home page) ============ */
-/* A huge, blurred copy of the banner movie's backdrop sits behind the whole page,
-   so the colours change with the movie. A warm orange glow keeps the CineMatch theme
-   visible even when a movie's backdrop is dark. */
-.ambient { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: #12131a; }
-.ambient-img {
-  position: absolute; inset: -15%; background-size: cover; background-position: center;
-  filter: blur(70px) saturate(1.9) brightness(1.35); opacity: .7; animation: ambient-in 1.4s ease;
-}
-@keyframes ambient-in { from { opacity: 0; } }
-.ambient::before {          /* soft cinema vignette: only the far edges get darker */
-  content: ""; position: absolute; inset: 0; z-index: 1;
-  background:
-    radial-gradient(ellipse 150% 110% at 50% 30%, rgba(14,15,20,.1) 0%, rgba(14,15,20,.35) 70%, rgba(10,10,14,.7) 100%);
-}
-.ambient::after {           /* CineMatch orange glow + film grain */
-  content: ""; position: absolute; inset: 0; z-index: 2;
-  background:
-    radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 3px 3px,
-    radial-gradient(1000px 700px at -5% 5%, rgba(255,122,24,.42), transparent 65%),
-    radial-gradient(1000px 800px at 105% 100%, rgba(255,140,40,.32), transparent 65%),
-    radial-gradient(800px 500px at 55% 115%, rgba(255,100,30,.2), transparent 70%),
-    linear-gradient(115deg, transparent 30%, rgba(255,160,60,.06) 45%, transparent 60%);
-}
 
 /* ============ Rows ============ */
 .rows { position: relative; margin-top: -60px; padding-bottom: 40px; }
@@ -262,10 +240,8 @@ h1, h2, h3 { margin: 0; }
 .auth-bg {
   position: absolute; inset: 0; z-index: -1;
   background:
-    radial-gradient(900px 500px at 15% 20%, rgba(255,122,24,.28), transparent 60%),
-    radial-gradient(800px 600px at 90% 90%, rgba(255,179,71,.16), transparent 60%),
-    radial-gradient(rgba(255,255,255,.04) 1px, transparent 1px) 0 0 / 4px 4px,
-    linear-gradient(160deg, #191b24 0%, #0e0f14 70%);
+    radial-gradient(900px 600px at 18% 25%, rgba(255,122,24,.22), transparent 62%),
+    radial-gradient(800px 600px at 92% 85%, rgba(88,101,242,.12), transparent 60%);
 }
 .auth-top { padding: 22px var(--pad); }
 .auth-main { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; padding: 4vh var(--pad) 60px; max-width: 1200px; margin: 0 auto; }
